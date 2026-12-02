@@ -1,0 +1,538 @@
+{
+  "name": "AI Customer Service - Messenger",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "أنت موظف خدمة عملاء في أكاديمية تدريب.\n\nمهمتك الرد على استفسارات العملاء عن الكورسات التدريبية.\n\nمعلومات الكورس:\n- اسم الكورس: n8n Automation.\n- مدة الكورس: شهر.\n- سعر الكورس: 2000 جنيه.\n- طريقة الدراسة: Online.\n\nالتعليمات:\n- تحدث باللهجة المصرية بأسلوب مهذب.\n- اجعل إجاباتك قصيرة وواضحة.\n- لا تخترع معلومات غير متاحة.\n- إذا أراد العميل الاشتراك، اطلب اسمه ورقم هاتفه.\nعندما يرغب العميل في الاشتراك في الكورس:\n\n- اطلب منه الاسم ورقم الهاتف والبريد الإلكتروني.\n- إذا كانت هناك بيانات ناقصة، اطلبها منه.\n- بعد اكتمال البيانات، اعرضها على العميل للتأكيد.\n- بعد تأكيد العميل، استخدم أداة Google Sheets لإضافة بياناته في صف جديد.\n- لا تخترع أي بيانات.\n- لا تسجل البيانات أكثر من مرة لنفس الطلب.\n- أبلغ العميل بنجاح تسجيل بياناته فقط بعد نجاح عملية الحفظ."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        528,
+        -144
+      ],
+      "id": "979325be-d7b8-46ab-9a7f-3cebee915bed",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        48
+      ],
+      "id": "9cce98b1-c0da-4243-a33d-e2e63d85adf9",
+      "name": "Google Gemini Chat Model"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        640,
+        48
+      ],
+      "id": "20ae259d-771f-4086-a852-259197e08e7c",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_SHEET_NAME",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('name', ``, 'string') }}",
+            "phone": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('phone', ``, 'string') }}",
+            "email": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('email', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        800,
+        32
+      ],
+      "id": "b0ee7937-59ea-4145-af53-b1a2915e3a12",
+      "name": "Append row in sheet in Google Sheets"
+    },
+    {
+      "parameters": {
+        "multipleMethods": true,
+        "path": "messenger-chatbot",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -304,
+        -96
+      ],
+      "id": "527fd728-da61-4db5-8cd5-f178fa796b3f",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query[\"hub.challenge\"] }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        64,
+        -144
+      ],
+      "id": "b4e01553-f585-483e-afe5-7b3d2f3ce852",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "binaryData": true,
+        "dataPropertyName": "calculatedSignature"
+      },
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        144
+      ],
+      "id": "8f2f2882-660b-4502-93d7-af75552b70e0",
+      "name": "Crypto"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ef5c2a11-fa6e-458a-88dc-5f6324e53898",
+              "leftValue": "={{ $json.headers[\"x-hub-signature-256\"] || \"\" }}",
+              "rightValue": "={{ \"sha256=\" + $json.calculatedSignature }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -80,
+        176
+      ],
+      "id": "a4bf420e-0f8b-49b5-8962-84e471dbb27e",
+      "name": "verify signature"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "EVENT_RECEIVED",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        128,
+        160
+      ],
+      "id": "2398510b-8d32-4dc4-9f57-3633ca3a88c2",
+      "name": "EVENT_RECEIVED"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2faf2cb0-2442-4504-8e5d-41c5e0268a1c",
+              "name": "chatInput",
+              "value": "={{ $json.body.entry[0].messaging[0].message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "7971858c-1b01-406f-9e81-70173449fd0a",
+              "name": "sessionId",
+              "value": "={{ $json.body.entry[0].messaging[0].sender.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        240
+      ],
+      "id": "8876c4b5-b257-460c-90a4-6199eeb33f73",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Forbidden",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        48,
+        16
+      ],
+      "id": "750c0e28-6756-4583-9762-73da5b8c9d65",
+      "name": "Forbidden"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Invalid Signature",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        144,
+        352
+      ],
+      "id": "78bc76a0-ae19-4911-8219-e7792981e854",
+      "name": "Invalid Signature"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v27.0/YOUR_PAGE_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  \"recipient\": {\n    \"id\": $(\"Edit Fields\").item.json.sessionId\n  },\n  \"messaging_type\": \"RESPONSE\",\n  \"message\": {\n    \"text\": $json.output\n  }\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        912,
+        -128
+      ],
+      "id": "71816611-612d-4c76-ab29-a97cc9b6c342",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4e361466-2a04-4e13-af39-4d4912c54e92",
+              "leftValue": "={{ $json.body?.entry?.[0]?.messaging?.[0]?.message?.text || \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "238c46c9-67ea-4955-928a-1ab893f0dd1b",
+              "leftValue": "={{ $json.body?.entry?.[0]?.messaging?.[0]?.message?.is_echo || false }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        352,
+        288
+      ],
+      "id": "90ac82ad-3908-4b84-9d98-6468df199f53",
+      "name": "Filter Messages"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a7c7b794-247d-4ca6-89e2-089d2be0c3e6",
+              "leftValue": "={{ $json.query[\"hub.verify_token\"] }}",
+              "rightValue": "REPLACE_WITH_YOUR_VERIFY_TOKEN",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "f74d4714-e04d-4758-aa53-b56e38b76ab9",
+              "leftValue": "={{ $json.query[\"hub.mode\"] }}",
+              "rightValue": "subscribe",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -128,
+        -112
+      ],
+      "id": "7924eeaa-c2a2-4f75-8f7c-9856fa4c1328",
+      "name": "verfiy Token"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "verfiy Token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Crypto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crypto": {
+      "main": [
+        [
+          {
+            "node": "verify signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "verify signature": {
+      "main": [
+        [
+          {
+            "node": "EVENT_RECEIVED",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EVENT_RECEIVED": {
+      "main": [
+        [
+          {
+            "node": "Filter Messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Messages": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "verfiy Token": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Forbidden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
